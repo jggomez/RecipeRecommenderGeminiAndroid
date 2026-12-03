@@ -12,6 +12,48 @@ This App uses the Gemini API on Android to recommend recipes with multiple param
 
 <img src="https://github.com/user-attachments/assets/1a3544bf-caf3-4f67-b33d-7fdf935057ff" width="300" height="650">
 
+## How to build
+
+### Requirements
+
+* [Android Studio](https://developer.android.com/studio) Ladybug (2024.2.1) or newer. The project uses Android Gradle Plugin 8.7.3, which older Android Studio versions can't sync.
+* Android SDK Platform 35. Android Studio installs missing SDK packages during the Gradle sync.
+* JDK 17. Android Studio's bundled JDK works.
+* A [Firebase](https://console.firebase.google.com/) project. The app calls Gemini through the Vertex AI in Firebase SDK (`firebase-vertexai`), so it can't build or run without one.
+
+### 1. Connect the app to Firebase
+
+The build needs the file `app/google-services.json`. It is not in the repository (it is in `.gitignore`) because it belongs to each developer's own Firebase project. Without it, the build stops with:
+
+```
+File google-services.json is missing.
+The Google Services Plugin cannot function without it.
+```
+
+1. Create a project in the [Firebase console](https://console.firebase.google.com/).
+2. Add an Android app to it with the package name `co.devhack.RecipeRecommenderGemini` (it must match `applicationId` in `app/build.gradle.kts`, including the upper-case letters).
+3. Download the `google-services.json` that Firebase gives you and put it in the `app/` folder.
+4. In the Firebase console, open **AI Logic** and set it up with the Vertex AI Gemini API (shown as "Agent Platform Gemini API" in newer consoles), as described in [Get started with the Gemini API](https://firebase.google.com/docs/ai-logic/get-started?platform=android). The `firebase-vertexai` SDK used by this app only talks to that API, not to the Gemini Developer API. It needs billing on the project (the pay-as-you-go Blaze plan).
+
+### 2. Choose a Gemini model
+
+All Gemini calls use the model in `IMAGE_MODEL_NAME` in `app/build.gradle.kts` (set it in the `debug` block for debug builds; `TEXT_MODEL_NAME` is not used). It is set to `gemini-1.5-flash`, which Google has shut down, and a request to a shut-down model fails with a 404 error. Replace it with a model from the [list of supported models](https://firebase.google.com/docs/ai-logic/models).
+
+### 3. Build and run
+
+* **Android Studio:** open the project's root folder (the one with `settings.gradle.kts`), wait for the Gradle sync to finish, pick an emulator or a device and press Run.
+* **Command line:** point `ANDROID_HOME` (or `sdk.dir` in `local.properties`) to your Android SDK and run `./gradlew assembleDebug` (`gradlew.bat assembleDebug` on Windows). The APK is written to `app/build/outputs/apk/debug/`. Use `./gradlew installDebug` to install it on a connected device.
+
+### 4. Optional features
+
+* **Video summary:** the screen uses a sample video stored in the author's Cloud Storage bucket. To use your own, upload a video to Cloud Storage for Firebase in your project and change `VIDEO_URL_PROMPT` (the `gs://` URL) and `VIDEO_URL` (the download URL) in `app/src/main/java/co/devhack/reciperecommendergemini/ui/screens/SummaryScreen.kt`.
+* **LLM on device with MediaPipe:** download a Gemma model for MediaPipe LLM Inference (see the MediaPipe link in the section below) and copy it to the device at the path the app reads (set in `GeminiRepositoryImp.kt`):
+
+  ```
+  adb shell mkdir -p /data/local/tmp/llm
+  adb push model.bin /data/local/tmp/llm/model.bin
+  ```
+
 ### Examples Generation Text
 
 These are some parameters to obtain recommendations:
